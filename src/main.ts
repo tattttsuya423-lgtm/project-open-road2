@@ -129,7 +129,7 @@ document.querySelector("#camera-button")!.addEventListener("click", () => {
 qualitySelect.addEventListener("change", () => {
   const quality = qualitySelect.value;
   engine.setHardwareScalingLevel(quality === "low" ? 1.5 : quality === "high" ? 0.8 : 1);
-  scene.shadowsEnabled = quality === "high";
+  // Shadow rendering is intentionally disabled in this lightweight mobile prototype.
 });
 
 let elapsed = 0;
