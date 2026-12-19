@@ -82,6 +82,21 @@ for (const x of [-0.92, 0.92]) {
 }
 car.position.z = -4;
 
+// Roadside scenery: lightweight trees make the prototype feel less empty.
+const sceneryMat = mat("tree-green", new Color3(0.12, 0.34, 0.18));
+const trunkMat = mat("tree-trunk", new Color3(0.28, 0.18, 0.1));
+for (let z = -120; z < 360; z += 22) {
+  for (const side of [-1, 1]) {
+    const x = side * (11 + ((z / 22) % 3) * 2);
+    const trunk = MeshBuilder.CreateCylinder("tree-trunk", { height: 2.4, diameter: 0.42 }, scene);
+    trunk.position.set(x, 1.2, z);
+    trunk.material = trunkMat;
+    const crown = MeshBuilder.CreateSphere("tree-crown", { diameter: 3.2, segments: 6 }, scene);
+    crown.position.set(x, 3.1, z);
+    crown.material = sceneryMat;
+  }
+}
+
 const trafficCars: TransformNode[] = [];
 for (let i = 0; i < 4; i++) {
   const traffic = MeshBuilder.CreateBox("traffic-car", { width: 1.8, height: 1.1, depth: 3.4 }, scene);
