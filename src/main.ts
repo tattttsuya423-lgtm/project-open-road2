@@ -15,6 +15,7 @@ import "./style.css";
 const canvas = document.querySelector<HTMLCanvasElement>("#game-canvas")!;
 const statusEl = document.querySelector<HTMLElement>("#status")!;
 const speedEl = document.querySelector<HTMLElement>("#speed")!;
+const gearEl = document.querySelector<HTMLElement>("#gear")!;
 const qualitySelect = document.querySelector<HTMLSelectElement>("#quality")!;
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
 const scene = new Scene(engine);
@@ -194,6 +195,7 @@ engine.runRenderLoop(() => {
   }
   if (statusEl.textContent === "接触を検知" && elapsed % 2 > 1) statusEl.textContent = "走行中";
   speedEl.textContent = Math.round(speed * 3.6) + " km/h";
+  gearEl.textContent = speed < 0.5 ? "N" : speed < 8 ? "1" : speed < 16 ? "2" : speed < 25 ? "3" : speed < 36 ? "4" : speed < 48 ? "5" : "6";
   camera.setTarget(car.position.add(cameraTarget));
   scene.render();
 });
