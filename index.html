@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#101820" />
+    <title>PROJECT OPEN ROAD</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="PROJECT OPEN ROAD 3D driving scene"></canvas>
+      <header class="topbar">
+        <div class="brand">PROJECT <strong>OPEN ROAD</strong></div>
+        <div class="status" id="status">準備中...</div>
+      </header>
+      <section class="settings">
+        <label for="quality">画質</label>
+        <select id="quality">
+          <option value="low">低</option>
+          <option value="standard" selected>標準</option>
+          <option value="high">高</option>
+        </select>
+        <button id="camera-button" type="button">カメラ切替</button>
+      </section>
+      <div class="hud"><span id="speed">0 km/h</span><span id="gear">N</span></div>
+      <div class="controls">
+        <div class="steering">
+          <button id="left" aria-label="左に曲がる">◀</button>
+          <button id="right" aria-label="右に曲がる">▶</button>
+        </div>
+        <div class="pedals">
+          <button id="brake" class="brake">BRAKE</button>
+          <button id="accelerate" class="accelerate">アクセル</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
