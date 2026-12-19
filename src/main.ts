@@ -68,21 +68,57 @@ for (const x of [-7.2, 7.2]) {
 }
 
 const car = new TransformNode("player-car", scene);
-const body = MeshBuilder.CreateBox("car-body", { width: 1.85, height: 0.62, depth: 3.7 }, scene);
+const body = MeshBuilder.CreateBox("car-body", { width: 1.9, height: 0.58, depth: 3.85 }, scene);
 body.parent = car;
-body.position.y = 0.72;
+body.position.y = 0.76;
 body.material = carMat;
-const cabin = MeshBuilder.CreateBox("car-cabin", { width: 1.45, height: 0.65, depth: 1.8 }, scene);
+
+// Sculpted lower body, hood, bumpers and cabin give the prototype a more finished silhouette.
+const hood = MeshBuilder.CreateBox("hood", { width: 1.72, height: 0.16, depth: 1.18 }, scene);
+hood.parent = car;
+hood.position.set(0, 1.02, 1.18);
+hood.material = carMat;
+const frontBumper = MeshBuilder.CreateBox("front-bumper", { width: 1.94, height: 0.2, depth: 0.22 }, scene);
+frontBumper.parent = car;
+frontBumper.position.set(0, 0.55, 1.94);
+frontBumper.material = tireMat;
+const rearBumper = MeshBuilder.CreateBox("rear-bumper", { width: 1.94, height: 0.2, depth: 0.22 }, scene);
+rearBumper.parent = car;
+rearBumper.position.set(0, 0.55, -1.94);
+rearBumper.material = tireMat;
+const cabin = MeshBuilder.CreateBox("car-cabin", { width: 1.48, height: 0.66, depth: 1.82 }, scene);
 cabin.parent = car;
-cabin.position.set(0, 1.32, -0.25);
+cabin.position.set(0, 1.34, -0.34);
 cabin.material = glassMat;
-for (const x of [-0.92, 0.92]) {
-  for (const z of [-1.2, 1.2]) {
-    const wheel = MeshBuilder.CreateCylinder("wheel", { diameter: 0.72, height: 0.28, tessellation: 20 }, scene);
+const roof = MeshBuilder.CreateBox("roof", { width: 1.38, height: 0.12, depth: 1.12 }, scene);
+roof.parent = car;
+roof.position.set(0, 1.73, -0.34);
+roof.material = carMat;
+const headlightMat = mat("headlights", new Color3(0.85, 0.94, 1));
+const tailMat = mat("tail-lights", new Color3(0.85, 0.06, 0.035));
+for (const x of [-0.68, 0.68]) {
+  const lamp = MeshBuilder.CreateBox("headlight", { width: 0.38, height: 0.16, depth: 0.06 }, scene);
+  lamp.parent = car; lamp.position.set(x, 0.82, 1.97); lamp.material = headlightMat;
+  const tail = MeshBuilder.CreateBox("tail-light", { width: 0.34, height: 0.15, depth: 0.06 }, scene);
+  tail.parent = car; tail.position.set(x, 0.84, -1.97); tail.material = tailMat;
+}
+const wheelNodes: TransformNode[] = [];
+const wheels: ReturnType<typeof MeshBuilder.CreateCylinder>[] = [];
+for (const x of [-0.98, 0.98]) {
+  for (const z of [-1.25, 1.28]) {
+    const steeringPivot = new TransformNode("wheel-pivot", scene);
+    steeringPivot.parent = car;
+    steeringPivot.position.set(x, 0.43, z);
+    const wheel = MeshBuilder.CreateCylinder("performance-tire", { diameter: 0.76, height: 0.3, tessellation: 28 }, scene);
     wheel.rotation.z = Math.PI / 2;
-    wheel.parent = car;
-    wheel.position.set(x, 0.42, z);
+    wheel.parent = steeringPivot;
     wheel.material = tireMat;
+    const rim = MeshBuilder.CreateCylinder("alloy-rim", { diameter: 0.42, height: 0.315, tessellation: 20 }, scene);
+    rim.rotation.z = Math.PI / 2;
+    rim.parent = steeringPivot;
+    rim.material = mat("alloy", new Color3(0.48, 0.55, 0.62));
+    wheelNodes.push(steeringPivot);
+    wheels.push(wheel);
   }
 }
 car.position.z = -4;
@@ -178,7 +214,16 @@ engine.runRenderLoop(() => {
   speed = Math.max(0, Math.min(speed, 62));
   const steerInput = Number(input.right) - Number(input.left);
   steering += (steerInput - steering) * Math.min(1, dt * 7);
-  car.rotation.y = -steering * Math.min(speed / 22, 1) * 0.42;
+  const cornering = steering * Math.min(speed / 22, 1);
+  car.rotation.y = -cornering * 0.42;
+  // Subtle suspension travel and body roll make acceleration and cornering feel less static.
+  car.position.y = 0.035 + Math.sin(elapsed * 10) * Math.min(speed / 90, 0.018);
+  car.rotation.z = -cornering * 0.055 - (input.brake ? 0.018 : 0) + (input.accelerate ? 0.008 : 0);
+  car.rotation.x = (input.accelerate ? -0.012 : 0) + (input.brake ? 0.035 : 0);
+  for (let i = 0; i < wheelNodes.length; i++) {
+    if (i === 2 || i === 3) wheelNodes[i].rotation.y = -steering * 0.32;
+    wheels[i].rotation.x += speed * dt * 0.72;
+  }
   car.position.x += steering * speed * dt * 0.22;
   car.position.x = Math.max(-5.2, Math.min(5.2, car.position.x));
   car.position.z += speed * dt * 0.18;
