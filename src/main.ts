@@ -104,13 +104,27 @@ for (let z = -120; z < 360; z += 22) {
   }
 }
 
-const trafficCars: TransformNode[] = [];
+type TrafficState = {
+  mesh: TransformNode;
+  lane: number;
+  targetLane: number;
+  cruiseSpeed: number;
+  nextLaneChange: number;
+};
+const trafficCars: TrafficState[] = [];
 for (let i = 0; i < 4; i++) {
   const traffic = MeshBuilder.CreateBox("traffic-car", { width: 1.8, height: 1.1, depth: 3.4 }, scene);
-  traffic.position.set(i % 2 === 0 ? -2.6 : 2.6, 0.58, 24 + i * 34);
+  const lane = i % 2 === 0 ? -2.6 : 2.6;
+  traffic.position.set(lane, 0.58, 24 + i * 34);
   const trafficMat = mat("traffic-paint-" + i, [new Color3(0.8, 0.2, 0.12), new Color3(0.9, 0.75, 0.12), new Color3(0.2, 0.65, 0.38), new Color3(0.55, 0.3, 0.75)][i]);
   traffic.material = trafficMat;
-  trafficCars.push(traffic);
+  trafficCars.push({
+    mesh: traffic,
+    lane,
+    targetLane: lane,
+    cruiseSpeed: 24 + i * 2.5,
+    nextLaneChange: 9 + i * 3
+  });
 }
 
 const input = { left: false, right: false, accelerate: false, brake: false };
@@ -184,10 +198,21 @@ engine.runRenderLoop(() => {
   }
 
   for (const traffic of trafficCars) {
-    traffic.position.z -= dt * 2.2;
-    if (traffic.position.z < car.position.z - 15) traffic.position.z += 150;
-    const dx = Math.abs(traffic.position.x - car.position.x);
-    const dz = Math.abs(traffic.position.z - car.position.z);
+    const mesh = traffic.mesh;
+    // Simple lane-following traffic: smooth lane changes and relative-speed movement.
+    if (elapsed >= traffic.nextLaneChange) {
+      const playerIsNearby = Math.abs(mesh.position.z - car.position.z) < 14;
+      if (!playerIsNearby) {
+        traffic.targetLane = traffic.targetLane < 0 ? 2.6 : -2.6;
+      }
+      traffic.nextLaneChange = elapsed + 12;
+    }
+    mesh.position.x += (traffic.targetLane - mesh.position.x) * Math.min(1, dt * 0.7);
+    mesh.position.z += (traffic.cruiseSpeed - speed) * dt * 0.18;
+    if (mesh.position.z < car.position.z - 25) mesh.position.z += 180;
+    if (mesh.position.z > car.position.z + 190) mesh.position.z -= 180;
+    const dx = Math.abs(mesh.position.x - car.position.x);
+    const dz = Math.abs(mesh.position.z - car.position.z);
     if (dx < 1.55 && dz < 2.2 && speed > 4) {
       speed *= 0.94;
       statusEl.textContent = "接触を検知";
