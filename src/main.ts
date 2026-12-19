@@ -51,15 +51,19 @@ const road = MeshBuilder.CreateGround("road", { width: 13, height: 500 }, scene)
 road.position.y = 0.015;
 road.position.z = 100;
 road.material = roadMat;
+const laneMarks: { position: Vector3 }[] = [];
 for (let z = -145; z < 350; z += 12) {
   const stripe = MeshBuilder.CreateBox("lane-mark", { width: 0.18, height: 0.025, depth: 5 }, scene);
   stripe.position.set(0, 0.04, z);
   stripe.material = lineMat;
+  laneMarks.push(stripe);
 }
+const roadEdges: { position: Vector3 }[] = [];
 for (const x of [-7.2, 7.2]) {
   const edge = MeshBuilder.CreateBox("road-edge", { width: 0.35, height: 0.12, depth: 500 }, scene);
   edge.position.set(x, 0.06, 100);
   edge.material = lineMat;
+  roadEdges.push(edge);
 }
 
 const car = new TransformNode("player-car", scene);
@@ -85,6 +89,7 @@ car.position.z = -4;
 // Roadside scenery: lightweight trees make the prototype feel less empty.
 const sceneryMat = mat("tree-green", new Color3(0.12, 0.34, 0.18));
 const trunkMat = mat("tree-trunk", new Color3(0.28, 0.18, 0.1));
+const roadsideTrees: { trunk: { position: Vector3 }; crown: { position: Vector3 } }[] = [];
 for (let z = -120; z < 360; z += 22) {
   for (const side of [-1, 1]) {
     const x = side * (11 + ((z / 22) % 3) * 2);
@@ -94,6 +99,7 @@ for (let z = -120; z < 360; z += 22) {
     const crown = MeshBuilder.CreateSphere("tree-crown", { diameter: 3.2, segments: 6 }, scene);
     crown.position.set(x, 3.1, z);
     crown.material = sceneryMat;
+    roadsideTrees.push({ trunk, crown });
   }
 }
 
@@ -161,6 +167,20 @@ engine.runRenderLoop(() => {
   car.position.x += steering * speed * dt * 0.22;
   car.position.x = Math.max(-5.2, Math.min(5.2, car.position.x));
   car.position.z += speed * dt * 0.18;
+
+  // Keep the road and scenery looping around the player for an endless-road prototype.
+  ground.position.z = car.position.z + 100;
+  road.position.z = car.position.z + 100;
+  for (const edge of roadEdges) edge.position.z = car.position.z + 100;
+  for (const mark of laneMarks) {
+    if (mark.position.z < car.position.z - 30) mark.position.z += 500;
+  }
+  for (const tree of roadsideTrees) {
+    if (tree.trunk.position.z < car.position.z - 60) {
+      tree.trunk.position.z += 500;
+      tree.crown.position.z += 500;
+    }
+  }
 
   for (const traffic of trafficCars) {
     traffic.position.z -= dt * 2.2;
